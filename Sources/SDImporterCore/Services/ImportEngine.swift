@@ -68,7 +68,9 @@ public final class ImportEngine {
                     completed: completedCount,
                     total: total,
                     currentFilename: "\(source.originalFilename) → \(op.destinationURL.lastPathComponent)",
-                    phaseDescription: "複製中"
+                    phaseDescription: "複製中",
+                    currentSourceURL: source.url,
+                    currentMediaKind: source.kind
                 )
             )
 
@@ -107,7 +109,9 @@ public final class ImportEngine {
                         completed: completedCount,
                         total: total,
                         currentFilename: "批次 \(batchIndex + 1)/\(batches.count)（\(batch.count) 張 RAW）",
-                        phaseDescription: "批量轉 DNG 中"
+                        phaseDescription: "批量轉 DNG 中",
+                        currentSourceURL: batch.first?.source.url,
+                        currentMediaKind: batch.first?.source.kind
                     )
                 )
 
@@ -159,7 +163,9 @@ public final class ImportEngine {
                             completed: completedCount,
                             total: total,
                             currentFilename: "\(source.originalFilename) → \(op.destinationURL.lastPathComponent)",
-                            phaseDescription: "整理並校驗 DNG"
+                            phaseDescription: "整理並校驗 DNG",
+                            currentSourceURL: source.url,
+                            currentMediaKind: source.kind
                         )
                     )
 
@@ -211,7 +217,9 @@ public final class ImportEngine {
                         completed: total,
                         total: total,
                         currentFilename: source.originalFilename,
-                        phaseDescription: "刪除原檔中 (\(idx + 1)/\(verifiedSourcesToDelete.count))"
+                        phaseDescription: "刪除原檔中 (\(idx + 1)/\(verifiedSourcesToDelete.count))",
+                        currentSourceURL: nil,
+                        currentMediaKind: source.kind
                     )
                 )
                 do {

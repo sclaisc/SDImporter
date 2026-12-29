@@ -87,17 +87,28 @@ public struct ImportProgress: Equatable {
     public let total: Int
     public let currentFilename: String
     public let phaseDescription: String
+    public let currentSourceURL: URL?
+    public let currentMediaKind: MediaKind?
 
     public var fraction: Double {
         guard total > 0 else { return 0 }
         return Double(completed) / Double(total)
     }
 
-    public init(completed: Int, total: Int, currentFilename: String, phaseDescription: String) {
+    public init(
+        completed: Int,
+        total: Int,
+        currentFilename: String,
+        phaseDescription: String,
+        currentSourceURL: URL? = nil,
+        currentMediaKind: MediaKind? = nil
+    ) {
         self.completed = completed
         self.total = total
         self.currentFilename = currentFilename
         self.phaseDescription = phaseDescription
+        self.currentSourceURL = currentSourceURL
+        self.currentMediaKind = currentMediaKind
     }
 }
 

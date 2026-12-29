@@ -38,6 +38,7 @@ public final class ImporterViewModel: ObservableObject {
     @Published public private(set) var isScanning: Bool = false
     @Published public private(set) var isImporting: Bool = false
     @Published public private(set) var progress: ImportProgress?
+    @Published public private(set) var currentPreviewImage: NSImage?
     @Published public private(set) var lastSummary: ImportSummary?
     @Published public private(set) var statusMessage: String?
 
@@ -58,6 +59,8 @@ public final class ImporterViewModel: ObservableObject {
 
     private var importTask: Task<Void, Never>?
     private var scanTask: Task<Void, Never>?
+    private var previewTask: Task<Void, Never>?
+    private var currentPreviewURL: URL?
     private var cancellables = Set<AnyCancellable>()
 
     public init() {
@@ -303,11 +306,13 @@ public final class ImporterViewModel: ObservableObject {
         isImporting = true
         lastSummary = nil
         statusMessage = nil
+        currentPreviewImage = nil
+        currentPreviewURL = nil
         progress = ImportProgress(
             completed: 0,
             total: plan.totalFilesToProcess,
-            currentFilename: "準備中...",
-            phaseDescription: "準備中"
+            currentFilename: settings.language.tr("準備中...", "Preparing..."),
+            phaseDescription: settings.language.tr("準備中", "Preparing")
         )
 
         let settingsSnapshot = settings
@@ -320,12 +325,19 @@ public final class ImporterViewModel: ObservableObject {
             let summary = engineRef.execute(plan: plan, settings: settingsSnapshot) { progress in
                 Task { @MainActor in
                     viewModel?.progress = progress
+                    if let url = progress.currentSourceURL {
+                        viewModel?.updatePreview(for: url, kind: progress.currentMediaKind)
+                    }
                 }
             }
 
             await MainActor.run {
                 guard let viewModel else { return }
                 viewModel.isImporting = false
+                viewModel.previewTask?.cancel()
+                viewModel.currentPreviewURL = nil
+                viewModel.currentPreviewImage = nil
+                ThumbnailLoader.shared.clearCache()
                 viewModel.lastSummary = summary
                 viewModel.historyCount = viewModel.duplicateDetector.count
 
@@ -343,6 +355,22 @@ public final class ImporterViewModel: ObservableObject {
                 } else {
                     viewModel.scanSelectedSource()
                 }
+            }
+        }
+    }
+
+    private func updatePreview(for url: URL, kind: MediaKind?) {
+        guard url != currentPreviewURL else { return }
+        currentPreviewURL = url
+        previewTask?.cancel()
+
+        previewTask = Task.detached(priority: .utility) { [weak self] in
+            let image = ThumbnailLoader.shared.loadThumbnail(for: url, kind: kind, maxPixelSize: 240)
+            guard !Task.isCancelled else { return }
+            let viewModel = self
+            await MainActor.run {
+                guard let viewModel, viewModel.currentPreviewURL == url else { return }
+                viewModel.currentPreviewImage = image
             }
         }
     }

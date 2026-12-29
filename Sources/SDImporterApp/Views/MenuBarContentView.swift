@@ -487,20 +487,65 @@ public struct MenuBarContentView: View {
     private var footerActionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             if viewModel.isImporting, let progress = viewModel.progress {
-                VStack(alignment: .leading, spacing: 4) {
-                    ProgressView(value: progress.fraction)
-                    HStack {
-                        Text("\(progress.phaseDescription): \(progress.currentFilename)")
-                            .font(.caption2)
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(cardBackground)
+                        if let preview = viewModel.currentPreviewImage {
+                            Image(nsImage: preview)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(width: 60, height: 60)
+                                .clipped()
+                                .cornerRadius(6)
+                        } else {
+                            Image(systemName: progress.currentMediaKind == .video ? "video.fill" : "photo")
+                                .font(.system(size: 18))
+                                .foregroundColor(.secondary.opacity(0.6))
+                        }
+                    }
+                    .frame(width: 60, height: 60)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(cardBorder, lineWidth: 1)
+                    )
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 6) {
+                            Text(progress.phaseDescription)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(.primary)
+                            if progress.currentMediaKind == .video {
+                                Text(lang.tr("影片", "VIDEO"))
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 1)
+                                    .background(Color.teal.opacity(0.18))
+                                    .foregroundColor(.teal)
+                                    .cornerRadius(3)
+                            }
+                            Spacer()
+                            Text("\(progress.completed)/\(progress.total)")
+                                .font(.caption2.monospacedDigit())
+                                .foregroundColor(.secondary)
+                        }
+
+                        ProgressView(value: progress.fraction)
+
+                        Text(progress.currentFilename)
+                            .font(.system(size: 10, design: .monospaced))
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .foregroundColor(.secondary)
-                        Spacer()
-                        Text("\(progress.completed)/\(progress.total)")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundColor(.secondary)
                     }
                 }
+                .padding(8)
+                .background(cardBackground)
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(cardBorder, lineWidth: 1)
+                )
             }
 
             if let summary = viewModel.lastSummary {
